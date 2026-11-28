@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fike.wear | متجر الأزياء</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b0b0d; color: #f5f5f7; line-height: 1.6; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 20px; background: rgba(15, 15, 18, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #232329;
+    }
+    .brand { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.5px; color: #fff; }
+    .brand span { color: #a855f7; }
+    .nav-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      cursor: pointer; border: none; border-radius: 10px; padding: 9px 14px;
+      font-weight: 600; font-size: 0.92rem; transition: 0.2s ease;
+    }
+    button:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-primary { background: #a855f7; color: #fff; }
+    .btn-secondary { background: #1c1c22; color: #f5f5f7; border: 1px solid #2e2e38; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; }
+    .hero {
+      background: linear-gradient(135deg, #1b1426 0%, #121216 100%);
+      border: 1px solid #2a2438; border-radius: 18px; padding: 28px 22px; margin-bottom: 24px;
+    }
+    .hero h1 { font-size: 1.8rem; margin-bottom: 8px; }
+    .hero p { color: #b5b5c0; max-width: 640px; }
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .chip { background: #17171c; color: #d4d4dc; border: 1px solid #282832; padding: 7px 14px; border-radius: 999px; font-size: 0.88rem; }
+    .chip.active { background: #a855f7; color: #fff; border-color: #a855f7; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+    .card {
+      background: #141419; border: 1px solid #24242d; border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card-body { padding: 16px; }
+    .badge { display: inline-block; font-size: 0.75rem; background: #231c33; color: #d8b4fe; padding: 3px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card-title { font-size: 1.08rem; font-weight: 700; margin-bottom: 6px; }
+    .price { font-size: 1.15rem; font-weight: 800; color: #c084fc; margin-bottom: 12px; }
+    .sizes { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .size-btn { padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; background: #1d1d24; color: #ccc; border: 1px solid #2f2f3a; }
+    .size-btn.selected { background: #fff; color: #000; border-color: #fff; }
+    .card-footer { padding: 0 16px 16px; }
+    .card-footer button { width: 100%; }
+
+    /* Drawer & Modals */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .overlay.open { display: flex; }
+    .panel {
+      width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+      background: #141419; border: 1px solid #2a2a35; border-radius: 18px; padding: 22px;
+    }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .panel-header h2 { font-size: 1.25rem; }
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px; border-radius: 12px; background: #1b1b22; margin-bottom: 10px;
+    }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #2e2e3a;
+      background: #0e0e12; color: #fff; margin-bottom: 12px; font-size: 0.95rem;
+    }
+    label { display: block; margin-bottom: 5px; font-size: 0.88rem; color: #c7c7d2; }
+    .admin-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #1a1a21; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+    }
+    .empty { text-align: center; color: #9c9ca8; padding: 24px 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">fike.<span>wear</span></div>
+    <div class="nav-actions">
+      <button type="button" class="btn-secondary" id="openCartBtn">السلة (<span id="cartCount">0</span>)</button>
+      <button type="button" class="btn-primary" id="openAdminBtn">لوحة التحكم</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>تشكيلة fike.wear الجديدة</h1>
+      <p>إطلالات يومية مريحة وعصرية بخامات مختارة. اختر مقاسك، أضف للسلة، وأرسل طلبك مباشرة عبر واتساب.</p>
+    </section>
+
+    <div class="categories" id="categoriesBar"></div>
+    <div class="grid" id="productsGrid"></div>
+  </main>
+
+  <!-- Cart Modal -->
+  <div class="overlay" id="cartModal">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>سلة المشتريات</h2>
+        <button type="button" class="btn-secondary" id="closeCartBtn">إغلاق</button>
+      </div>
+      <div id="cartItemsContainer"></div>
+      <div style="margin-top:14px; padding-top:14px; border-top:1px solid #282834;">
+        <p style="font-weight:700; margin-bottom:12px;">الإجمالي: <span id="cartTotal">0</span> ج.م</p>
+        <label for="customerName">اسم العميل</label>
+        <input type="text" id="customerName" placeholder="اكتب اسمك" />
+        <label for="customerAddress">العنوان / ملاحظات</label>
+        <input type="text" id="customerAddress" placeholder="المدينة أو العنوان بالتفصيل" />
+        <button type="button" class="btn-success" style="width:100%;" id="whatsappOrderBtn">إرسال الطلب عبر واتساب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin PIN Modal -->
+  <div class="overlay" id="pinModal">
+    <div class="panel" style="max-width:380px;">
+      <div class="panel-header">
+        <h2>دخول لوحة التحكم</h2>
+        <button type="button" class="btn-secondary" id="closePinBtn">إغلاق</button>
+      </div>
+      <label for="adminPinInput">أدخل الرمز السري</label>
+      <input type="password" id="adminPinInput" placeholder="••••" inputmode="numeric" />
+      <p id="pinError" style="color:#f87171; font-size:0.88rem; margin-bottom:10px; display:none;">الرمز السري غير صحيح</p>
+      <button type="button" class="btn-primary" style="width:100%;" id="verifyPinBtn">دخول</button>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard Modal -->
+  <div class="overlay" id="adminModal">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>لوحة التحكم - fike.wear</h2>
+        <button type="button" class="btn-secondary" id="closeAdminBtn">إغلاق</button>
+      </div>
+
+      <label for="whatsappNumberInput">رقم واتساب لاستقبال الطلبات (بالكود الدولي)</label>
+      <div style="display:flex; gap:8px; margin-bottom:18px;">
+        <input type="text" id="whatsappNumberInput" style="margin-bottom:0;" placeholder="مثال: 201000000000" />
+        <button type="button" class="btn-success" id="saveWhatsappBtn">حفظ الرقم</button>
+      </div>
+
+      <h3 style="margin-bottom:10px;">إضافة منتج جديد</h3>
+      <label for="newProdName">اسم المنتج</label>
+      <input type="text" id="newProdName" placeholder="مثال: هودي أوفرسايز أسود" />
+      <label for="newProdCategory">القسم</label>
+      <input type="text" id="newProdCategory" placeholder="مثال: هوديز" />
+      <label for="newProdPrice">السعر (ج.م)</label>
+      <input type="number" id="newProdPrice" placeholder="650" />
+      <button type="button" class="btn-primary" style="width:100%; margin-bottom:20px;" id="addProdBtn">إضافة المنتج</button>
+
+      <h3 style="margin-bottom:10px;">المنتجات الحالية</h3>
+      <div id="adminProductsList"></div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PIN = "1234";
+    const STORAGE_KEYS = {
+      products: "fike_wear_products_v1",
+      whatsapp: "fike_wear_whatsapp_v1"
+    };
+
+    const defaultProducts = [
+      { id: 1, name: "هودي أوفرسايز كلاسيك", category: "هوديز", price: 750, sizes: ["S", "M", "L", "XL"] },
+      { id: 2, name: "بنطلون سويت بانتس مريح", category: "بنطلونات", price: 620, sizes: ["S", "M", "L", "XL"] },
+      { id: 3, name: "تيشيرت قطن ثقيل", category: "تيشيرتات", price: 420, sizes: ["M", "L", "XL"] }
+    ];
+
+    function loadProducts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.products));
+        return Array.isArray(saved) && saved.length ? saved : defaultProducts;
+      } catch {
+        return defaultProducts;
+      }
+    }
+
+    function saveProducts(list) {
+      localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(list));
+    }
+
+    function loadWhatsapp() {
+      return localStorage.getItem(STORAGE_KEYS.whatsapp) || "201000000000";
+    }
+
+    let products = loadProducts();
+    let selectedCategory = "الكل";
+    let selectedSizes = {};
+    let cart = [];
+
+    const categoriesBar = document.getElementById("categoriesBar");
+    const productsGrid = document.getElementById("productsGrid");
+    const cartModal = document.getElementById("cartModal");
+    const pinModal = document.getElementById("pinModal");
+    const adminModal = document.getElementById("adminModal");
+
+    function renderCategories() {
+      const cats = ["الكل", ...new Set(products.map(p => p.category).filter(Boolean))];
+      categoriesBar.innerHTML = cats.map(cat => `
+        <button type="button" class="chip ${cat === selectedCategory ? "active" : ""}" data-cat="${cat}">${cat}</button>
+      `).join("");
+
+      categoriesBar.querySelectorAll(".chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedCategory = btn.dataset.cat;
+          renderCategories();
+          renderProducts();
+        });
+      });
+    }
+
+    function renderProducts() {
+      const filtered = selectedCategory === "الكل"
+        ? products
+        : products.filter(p => p.category === selectedCategory);
+
+      if (!filtered.length) {
+        productsGrid.innerHTML = `<div class="empty">لا توجد منتجات في هذا القسم حاليًا.</div>`;
+        return;
+      }
+
+      productsGrid.innerHTML = filtered.map(prod => {
+        const sizes = prod.sizes && prod.sizes.length ? prod.sizes : ["M", "L", "XL"];
+        const currentSize = selectedSizes[prod.id] || sizes[0];
+        selectedSizes[prod.id] = currentSize;
+
+        return `
+          <article class="card">
+            <div class="card-body">
+              <span class="badge">${prod.category || "عام"}</span>
+              <h3 class="card-title">${prod.name}</h3>
+              <div class="price">${Number(prod.price)} ج.م</div>
+              <div class="sizes">
+                ${sizes.map(sz => `
+                  <button type="button" class="size-btn ${sz === currentSize ? "selected" : ""}" data-pid="${prod.id}" data-sz="${sz}">${sz}</button>
+                `).join("")}
+              </div>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="btn-primary" data-add="${prod.id}">أضف إلى السلة</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      productsGrid.querySelectorAll(".size-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedSizes[Number(btn.dataset.pid)] = btn.dataset.sz;
+          renderProducts();
+        });
+      });
+
+      productsGrid.querySelectorAll("[data-add]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pid = Number(btn.dataset.add);
+          const prod = products.find(p => p.id === pid);
+          if (!prod) return;
+          const size = selectedSizes[pid] || "L";
+          const existing = cart.find(item => item.id === pid && item.size === size);
+          if (existing) {
+            existing.qty += 1;
+          } else {
+            cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), size, qty: 1 });
+          }
+          updateCartUI();
+          btn.textContent = "تمت الإضافة ✓";
+          setTimeout(() => { btn.textContent = "أضف إلى السلة"; }, 900);
+        });
+      });
+    }
+
+    function updateCartUI() {
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      document.getElementById("cartCount").textContent = totalQty;
+      document.getElementById("cartTotal").textContent = totalPrice;
+
+      const container = document.getElementById("cartItemsContainer");
+      if (!cart.length) {
+        container.innerHTML = `<div class="empty">السلة فارغة حاليًا.</div>`;
+        return;
+      }
+
+      container.innerHTML = cart.map((item, idx) => `
+        <div class="cart-item">
+          <div>
+            <strong>${item.name}</strong>
+            <div style="font-size:0.85rem; color:#b5b5c0;">المقاس: ${item.size} | الكمية: ${item.qty} | ${item.price * item.qty} ج.م</div>
+          </div>
+          <button type="button" class="btn-danger" data-remove="${idx}">حذف</button>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-remove]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          cart.splice(Number(btn.dataset.remove), 1);
+          updateCartUI();
+        });
+      });
+    }
+
+    // Cart Modal Controls
+    document.getElementById("openCartBtn").addEventListener("click", () => {
+      updateCartUI();
+      cartModal.classList.add("open");
+    });
+    document.getElementById("closeCartBtn").addEventListener("click", () => cartModal.classList.remove("open"));
+
+    document.getElementById("whatsappOrderBtn").addEventListener("click", () => {
+      if (!cart.length) {
+        alert("أضف منتجًا واحدًا على الأقل إلى السلة أولًا.");
+        return;
+      }
+      const name = document.getElementById("customerName").value.trim() || "عميل";
+      const address = document.getElementById("customerAddress").value.trim() || "غير محدد";
+      const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const lines = cart.map(i => `• ${i.name} (مقاس ${i.size}) × ${i.qty} = ${i.price * i.qty} ج.م`).join("\n");
+      const msg = `طلب جديد من متجر fike.wear\nالاسم: ${name}\nالعنوان: ${address}\n\nالمنتجات:\n${lines}\n\nالإجمالي: ${total} ج.م`;
+      const phone = loadWhatsapp().replace(/\D/g, "");
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+    });
+
+    // Admin PIN & Dashboard Controls
+    document.getElementById("openAdminBtn").addEventListener("click", () => {
+      document.getElementById("adminPinInput").value = "";
+      document.getElementById("pinError").style.display = "none";
+      pinModal.classList.add("open");
+    });
+    document.getElementById("closePinBtn").addEventListener("click", () => pinModal.classList.remove("open"));
+    document.getElementById("closeAdminBtn").addEventListener("click", () => adminModal.classList.remove("open"));
+
+    document.getElementById("verifyPinBtn").addEventListener("click", () => {
+      const val = document.getElementById("adminPinInput").value.trim();
+      if (val === ADMIN_PIN) {
+        pinModal.classList.remove("open");
+        document.getElementById("whatsappNumberInput").value = loadWhatsapp();
+        renderAdminProducts();
+        adminModal.classList.add("open");
+      } else {
+        document.getElementById("pinError").style.display = "block";
+      }
+    });
+
+    document.getElementById("saveWhatsappBtn").addEventListener("click", () => {
+      const phone = document.getElementById("whatsappNumberInput").value.trim();
+      if (phone) {
+        localStorage.setItem(STORAGE_KEYS.whatsapp, phone);
+        alert("تم حفظ رقم الواتساب.");
+      }
+    });
+
+    document.getElementById("addProdBtn").addEventListener("click", () => {
+      const name = document.getElementById("newProdName").value.trim();
+      const category = document.getElementById("newProdCategory").value.trim() || "عام";
+      const price = Number(document.getElementById("newProdPrice").value);
+      if (!name || !price) {
+        alert("اكتب اسم المنتج والسعر بشكل صحيح.");
+        return;
+      }
+      products.push({
+        id: Date.now(),
+        name,
+        category,
+        price,
+        sizes: ["S", "M", "L", "XL"]
+      });
+      saveProducts(products);
+      document.getElementById("newProdName").value = "";
+      document.getElementById("newProdPrice").value = "";
+      renderCategories();
+      renderProducts();
+      renderAdminProducts();
+    });
+
+    function renderAdminProducts() {
+      const listEl = document.getElementById("adminProductsList");
+      if (!products.length) {
+        listEl.innerHTML = `<div class="empty">لا توجد منتجات.</div>`;
+        return;
+      }
+      listEl.innerHTML = products.map(p => `
+        <div class="admin-item">
+          <div>
+            <strong>${p.name}</strong>
+            <div style="font-size:0.82rem; color:#b5b5c0;">${p.category} — ${p.price} ج.م</div>
+          </div>
+          <button type="button" class="btn-danger" data-del="${p.id}">حذف</button>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.del);
+          products = products.filter(p => p.id !== id);
+          saveProducts(products);
+          renderCategories();
+          renderProducts();
+          renderAdminProducts();
+        });
+      });
+    }
+
+    renderCategories();
+    renderProducts();
+    updateCartUI();
+  </script>
+</body>
+</html>
